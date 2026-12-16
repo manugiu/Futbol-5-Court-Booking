@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: f5-bookings
+  datasource:
+    url: jdbc:postgresql://localhost:5433/f5_bookings
+    username: postgres
+    password: password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true

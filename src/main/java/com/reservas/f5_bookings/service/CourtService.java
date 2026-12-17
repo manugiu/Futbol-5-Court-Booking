@@ -3,7 +3,11 @@ package com.reservas.f5_bookings.service;
 import com.reservas.f5_bookings.domain.Court;
 import com.reservas.f5_bookings.dto.CourtResponseDTO;
 import com.reservas.f5_bookings.dto.CreateCourtRequestDTO;
+import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.CourtRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,6 +36,19 @@ public class CourtService {
     }
 
     public List<CourtResponseDTO> showCourts() {
-        return courtRepository.findAll().stream().map(this::toResponse).toList();
+        return courtRepository.findCourtsByActiveTrue().stream().map(this::toResponse).toList();
+    }
+
+    public CourtResponseDTO getCourt(Long id) {
+        Court court = courtRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Court not found"));
+        return toResponse(court);
+    }
+
+    public void deleteCourt(Long id){
+        Court deletedCourt = courtRepository.findById(id).
+                orElseThrow(() -> new ResourceNotFoundException("Court not found"));
+        deletedCourt.setActive(false);
+        courtRepository.save(deletedCourt);
     }
 }

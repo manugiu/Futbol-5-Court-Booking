@@ -5,6 +5,7 @@ import com.reservas.f5_bookings.dto.CourtResponseDTO;
 import com.reservas.f5_bookings.dto.CreateCourtRequestDTO;
 import com.reservas.f5_bookings.service.CourtService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -38,7 +39,16 @@ public class CourtController {
         return ResponseEntity.ok(courtService.showCourts());
     }
 
+    @GetMapping("/{id}")
+    public CourtResponseDTO getCourt(@PathVariable Long id){
+        return courtService.getCourt(id);
+    }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Object> deleteCourt(@PathVariable Long id){
+        courtService.deleteCourt(id);
+        return ResponseEntity.noContent().build();
+    }
 
 
 

@@ -3,6 +3,7 @@ package com.reservas.f5_bookings.controller;
 import com.reservas.f5_bookings.domain.Court;
 import com.reservas.f5_bookings.dto.CourtResponseDTO;
 import com.reservas.f5_bookings.dto.CreateCourtRequestDTO;
+import com.reservas.f5_bookings.dto.UpdateCourtRequestDTO;
 import com.reservas.f5_bookings.service.CourtService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -48,6 +49,14 @@ public class CourtController {
     public ResponseEntity<Object> deleteCourt(@PathVariable Long id){
         courtService.deleteCourt(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<CourtResponseDTO> updateCourt(@PathVariable Long id,
+                                                             @Valid @RequestBody UpdateCourtRequestDTO courtRequestDTO,
+                                                             UriComponentsBuilder uriComponentsBuilder){
+        CourtResponseDTO courtResponseDto = courtService.updateCourt(id, courtRequestDTO);
+        return ResponseEntity.ok().body(courtResponseDto);
     }
 
 

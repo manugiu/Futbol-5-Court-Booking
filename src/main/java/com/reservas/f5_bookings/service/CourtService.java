@@ -3,11 +3,10 @@ package com.reservas.f5_bookings.service;
 import com.reservas.f5_bookings.domain.Court;
 import com.reservas.f5_bookings.dto.CourtResponseDTO;
 import com.reservas.f5_bookings.dto.CreateCourtRequestDTO;
+import com.reservas.f5_bookings.dto.UpdateCourtRequestDTO;
 import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.CourtRepository;
 import jakarta.transaction.Transactional;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -40,15 +39,26 @@ public class CourtService {
     }
 
     public CourtResponseDTO getCourt(Long id) {
-        Court court = courtRepository.findById(id)
+        Court court = courtRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Court not found"));
         return toResponse(court);
     }
 
+    @Transactional
     public void deleteCourt(Long id){
         Court deletedCourt = courtRepository.findById(id).
                 orElseThrow(() -> new ResourceNotFoundException("Court not found"));
         deletedCourt.setActive(false);
-        courtRepository.save(deletedCourt);
+    }
+
+    @Transactional
+    public CourtResponseDTO updateCourt(Long id, UpdateCourtRequestDTO updateDTO){
+        if (courtRepository.existsByNameAndIdNot(updateDTO.name(), id))
+            throw new IllegalArgumentException("Name already used by another court");
+        Court updatedCourt = courtRepository.findByIdAndActiveTrue(id).
+                orElseThrow(() -> new ResourceNotFoundException("Court not found"));
+        updatedCourt.setName(updateDTO.name());
+        updatedCourt.setPricePerHour(updateDTO.pricePerHour());
+        return toResponse(updatedCourt);
     }
 }

@@ -14,6 +14,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 
+import static org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentRequest;
+
 @RestController
 @RequestMapping("/api/courts")
 public class CourtController {
@@ -25,10 +27,9 @@ public class CourtController {
     }
 
     @PostMapping
-    public ResponseEntity<CourtResponseDTO> createCourt (@Valid @RequestBody CreateCourtRequestDTO courtDTO,
-                                                         UriComponentsBuilder uriComponentsBuilder){
+    public ResponseEntity<CourtResponseDTO> createCourt (@Valid @RequestBody CreateCourtRequestDTO courtDTO){
         CourtResponseDTO courtResponseDTO = courtService.createCourt(courtDTO);
-        URI location = uriComponentsBuilder
+        URI location = fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(courtResponseDTO.id())
                 .toUri();

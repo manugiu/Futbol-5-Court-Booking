@@ -10,7 +10,12 @@ import com.reservas.f5_bookings.repository.BookingRepository;
 import com.reservas.f5_bookings.repository.CourtRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
 import static com.reservas.f5_bookings.domain.BookingStatus.CONFIRMED;
+import static java.util.stream.Collectors.toList;
 
 @Service
 public class BookingService {
@@ -37,12 +42,18 @@ public class BookingService {
                     .phone(bookingRequestDTO.phone())
                     .court(bookingCourt)
                     .build();
-        return toResponse(bookingRepository.save(booking), bookingCourt);
+        return toResponse(bookingRepository.save(booking));
     }
 
-    private BookingResponseDTO toResponse(Booking booking, Court court) {
-        return new BookingResponseDTO(booking.getId(), court.getName(), booking.getClientName(),
+    private BookingResponseDTO toResponse(Booking booking) {
+        return new BookingResponseDTO(booking.getId(), booking.getCourt().getId(), booking.getCourt().getName(), booking.getClientName(),
                 booking.getPhone(), booking.getStartTime(), booking.getEndTime(), booking.getBookingStatus());
     }
 
+    public List<BookingResponseDTO> getBookings(Long courtId, LocalDate bookingDate) {
+        LocalDateTime start = (bookingDate != null) ? bookingDate.atStartOfDay() : null;
+        LocalDateTime end = (bookingDate != null) ? bookingDate.plusDays(1).atStartOfDay() : null;
+        return bookingRepository.findBookingByCourt_IdAndStartTimeBetween(courtId, start, end)
+                .stream().map(this::toResponse).toList();
+    }
 }

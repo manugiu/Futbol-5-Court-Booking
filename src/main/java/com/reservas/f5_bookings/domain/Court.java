@@ -3,7 +3,6 @@ package com.reservas.f5_bookings.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.awt.print.Book;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;

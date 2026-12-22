@@ -1,0 +1,73 @@
+## Veredicto general
+Para un MVP de aprendizaje, está bien encaminado: la estructura en capas es clara, usás DTOs (records), validaciones, soft delete en canchas y un manejo global de errores. Se nota que entendiste el flujo vertical. 
+
+Para que quede “pro” (y defendible en entrevista), le faltan sobre todo **reglas de negocio de reservas**, **consistencia en la API**, y **tests del slice de bookings**.
+
+## Lo que está bien
+- Separación `domain/dto/repository/service/controller/exception` limpia.
+- Inyección por constructor (sin `@Autowired` en campos).
+- `@ManyToOne(fetch = LAZY)` en `Booking -> Court` (buena decisión).
+- Enums persistidos como `STRING`.
+- Soft delete de canchas con `active`.
+- Chequeo de solapamiento de reservas (núcleo del dominio).
+- `@RestControllerAdvice` con respuesta de error consistente.
+- Tests unitarios/web slice para Court (buen arranque).
+
+## Problemas / gaps importantes (a corregir)
+
+### 1) Bugs o desalineaciones concretas
+- `CourtServiceTest.shouldSoftDeleteCourt` (`service/CourtServiceTest.java`): el test mockea `findById(...)`, pero `CourtService.deleteCourt(...)` usa `findByIdAndActiveTrue(...)`. El test está desalineado con la implementación (probablemente falle).
+- `Court.java`: import inválido/no usado (`java.awt.print.Book`). También `Booking.java` tiene un import sin usar. Son detalles chicos, pero en un proyecto “pro” no deberían estar.
+- `Court.bookings`: inicializás la lista, pero al usar Lombok `@Builder` esa inicialización se pierde si no usás el mecanismo adecuado. Concepto a investigar: `@Builder.Default` en Lombok y cómo interactúa con colecciones.
+
+### 2) Reglas de negocio de Booking (lo más crítico)
+- `BookingService.createBooking`: no valida que `startTime` sea anterior a `endTime` (ni duración mínima). `@Future` en el DTO no cubre eso.
+- El chequeo de solapamiento solo considera `CONFIRMED`. Si mañana una reserva pasa a `PLAYING` (o agregás otro estado “activo”), el control queda incompleto. Definí qué estados bloquean la cancha.
+- No hay validación de “negocio” adicional típica: horarios permitidos, duración exacta (ej. 1 hora), reservas en el pasado con margen, etc. (no hace falta todo, pero sí definir una regla clara).
+- **Concurrencia**: dos requests simultáneas pueden pasar el `exists...` y grabar reservas solapadas (race condition). Concepto clave para entrevista: transacciones (`@Transactional`), locking (`PESSIMISTIC_WRITE`) o restricción a nivel BD. También pensá cómo manejarías la excepción de integridad.
+
+### 3) Diseño API / consistencia
+- `BookingController` usa `/api/bookings/` (con barra final) y `CourtController` `/api/courts` (sin barra). Unificá.
+- En controllers hay imports sin usar y parámetros sin usar (`UriComponentsBuilder` en `updateCourt`, etc.). Limpieza.
+- `CourtController.getCourt` devuelve el DTO “pelado” y el resto usa `ResponseEntity`. No está mal, pero sé consistente.
+- El slice de bookings está incompleto: solo crear y listar. Falta al menos obtener por id y **cancelar/cambiar estado** (caso de uso real). Sin eso, el modelo `BookingStatus` queda subutilizado.
+
+### 4) Persistencia / modelo
+- `Booking.bookingStatus` puede quedar nulo a nivel BD (no hay `nullable = false` ni garantía). Definí el estado por defecto y la restricción.
+- `Court` tiene `@OneToMany(... cascade = CascadeType.ALL, orphanRemoval = true)` hacia bookings. Para este dominio es peligroso: acopla demasiado el agregado y puede provocar borrados/cascadas no deseadas. Preguntate si realmente necesitás la colección en `Court` en el MVP (relación unidireccional desde Booking suele bastar).
+- En `Court`/`Booking` hay mezcla de nombres/constraints: está bien `unique` en nombre de cancha, pero recordá que la validación “existsByName” no evita por sí sola una colisión concurrente; la BD debe ser la última barrera.
+
+### 5) Manejo de errores
+- `F5Exceptions` y `handleIllegalCourt` tienen nombres poco descriptivos (mejor algo tipo “GlobalExceptionHandler” / handler por excepción).
+- Usás `IllegalArgumentException` para todo conflicto/validación de negocio (duplicado, cancha ocupada). Para una API “pro”, diferenciá: 400 (input inválido), 404 (no existe), 409 (conflicto/duplicado/solapamiento). Concepto: excepciones de dominio específicas + mapeo HTTP.
+- Faltan handlers útiles: JSON malformado/tipo inválido (`HttpMessageNotReadableException`), parámetro/tipo inválido en query/path (`MethodArgumentTypeMismatchException`), violación de integridad BD (`DataIntegrityViolationException`) y un fallback genérico.
+
+### 6) Repositorio / consultas
+- `BookingRepository.findBookingByCourt_IdAndStartTimeBetween(...)` no hace “between” real: es un filtro opcional por rangos. El nombre engaña. Renombralo para que exprese intención.
+- La query JPQL está como string concatenado con salto raro; funciona, pero conviene dejarla legible. También evaluá orden (`ORDER BY startTime`) y si querés excluir canceladas por defecto.
+- El método de solapamiento tiene muchos parámetros; está bien, pero documentá mentalmente el criterio (overlap: `start < existingEnd && end > existingStart`) para no invertirlo.
+
+### 7) Tests (brecha grande)
+- No hay tests de `BookingService` ni `BookingController`. Para este proyecto, el booking es la funcionalidad principal: ahí es donde más se ve calidad.
+- Casos mínimos que deberías cubrir (service): crea OK, cancha inexistente/inactiva, rango inválido, solapamiento detectado, no solapa con cancelada (según regla que definas).
+- Casos controller: 201 al crear, 400 por validación, 404 cancha no existe, 409/400 por conflicto (según tu diseño), GET con filtros.
+- Los tests de controller de Court cubren create/validación/404; faltan update/delete/list.
+
+### 8) Configuración / proyecto
+- `application.yaml`: credenciales hardcodeadas y `ddl-auto: update` están bien para aprender local, pero para “pro” hay que saber por qué no se usa así en serio (perfiles, variables de entorno, migraciones). Concepto: perfiles Spring (`application-dev.yaml`) y configuración externa.
+- `spring.jpa.open-in-view` (viene por defecto): investigalo; en entrevistas suele salir.
+- `pom.xml`: revisá la versión/configuración de Spring Boot y starters (`spring-boot-starter-webmvc`, versión `4.2.0` se ve atípica). Confirmá que estás usando una versión estable y los starters estándar de Boot 3; si no, te va a confundir al aprender.
+- Falta `README` con cómo levantar DB, correr la app y ejemplos de requests.
+
+## Qué haría para llevarlo a “pro” (en orden)
+1. **Cerrar el slice de Booking**: validar rango horario, definir estados que bloquean, endpoint para cancelar/consultar por id, y respuestas HTTP coherentes (409 para conflictos).
+2. **Endurecer reglas de datos**: nullability/default de `bookingStatus`, decidir la relación `Court.bookings`, y manejar colisiones de BD.
+3. **Mejorar manejo de errores**: excepciones de dominio + handlers específicos.
+4. **Agregar tests de Booking** (service + controller). Esto te da mucha señal de seniority/junior prolijo.
+5. **Pulido técnico**: nombres, imports, consistencia de controllers, README y configuración por entorno.
+
+## Próximo ticket (uno solo)
+**Ticket 1 – Validación de rango y conflicto de reserva**: en `BookingService.createBooking` definí y aplicá la regla “`startTime` debe ser anterior a `endTime`”; si no se cumple, rechazá con un error de negocio claro.  
+Conceptos a investigar: validación en capa de servicio vs. validación cross-field en DTO (Bean Validation, constraint a nivel clase), y qué código HTTP debería devolver tu API en cada caso.
+
+Cuando lo implementes, pasame el cambio y lo reviso (te marco también cómo cubrirlo con tests).

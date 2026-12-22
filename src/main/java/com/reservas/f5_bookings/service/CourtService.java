@@ -46,7 +46,7 @@ public class CourtService {
 
     @Transactional
     public void deleteCourt(Long id){
-        Court deletedCourt = courtRepository.findById(id).
+        Court deletedCourt = courtRepository.findByIdAndActiveTrue(id).
                 orElseThrow(() -> new ResourceNotFoundException("Court not found"));
         deletedCourt.setActive(false);
     }

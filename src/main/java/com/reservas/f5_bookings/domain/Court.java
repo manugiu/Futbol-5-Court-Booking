@@ -3,7 +3,10 @@ package com.reservas.f5_bookings.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.awt.print.Book;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Setter
 @Getter
@@ -31,6 +34,13 @@ public class Court {
 
     @Builder.Default
     private boolean active = true;
+
+    @OneToMany(
+            mappedBy = "court",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<Booking> bookings = new ArrayList<>();
 
 }
 

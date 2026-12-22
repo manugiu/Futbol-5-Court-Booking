@@ -53,8 +53,8 @@ public class CourtController {
 
     @PutMapping("/{id}")
     public ResponseEntity<CourtResponseDTO> updateCourt(@PathVariable Long id,
-                                                             @Valid @RequestBody UpdateCourtRequestDTO courtRequestDTO,
-                                                             UriComponentsBuilder uriComponentsBuilder){
+                                                        @Valid @RequestBody UpdateCourtRequestDTO courtRequestDTO,
+                                                        UriComponentsBuilder uriComponentsBuilder){
         CourtResponseDTO courtResponseDto = courtService.updateCourt(id, courtRequestDTO);
         return ResponseEntity.ok().body(courtResponseDto);
     }

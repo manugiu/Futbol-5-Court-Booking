@@ -1,0 +1,21 @@
+icket 4: Servicio de Reservas (BookingService) y Reglas de Negocio
+
+  Acabamos de llegar al corazón del sistema. Acá es donde vive la lógica pesada.
+
+  Objetivo: Crear el BookingService para gestionar la creación de reservas.
+
+  Requerimientos funcionales / Reglas de negocio a implementar:
+   1. Validar que la cancha exista: Si mandan un courtId que no está en la base de datos, lanzar nuestra excepción personalizada
+      (ResourceNotFoundException).
+   2. Validar coherencia de fechas: 
+      - La hora de fin (endTime) debe ser posterior a la hora de inicio (startTime).
+      - (Opcional pero recomendado) Validar que la reserva dure una cantidad lógica de tiempo (ej. al menos 30 o 60 minutos).
+   3. Validar solapamientos (Overlap Validation): 
+      - El concepto clave: Dos reservas en la misma cancha no pueden superponerse en el tiempo. 
+      - ¿Cómo se cruzan dos rangos de tiempo [StartA, EndA] y [StartB, EndB]? 
+        - Hay solapamiento si: StartB < EndA Y EndB > StartA.
+      - ¿Dónde se valida esto? Necesitarás agregar una consulta derivada o @Query en BookingRepository que busque si ya existe alguna reserva activa
+        (CONFIRMED) para esa cancha en ese rango horario.
+   4. Guardar la reserva: 
+      - Asignarle un estado inicial (ej. BookingStatus.CONFIRMED).
+      - Mapear la entidad a BookingResponseDTO y retornarla.

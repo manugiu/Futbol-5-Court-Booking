@@ -1,7 +1,7 @@
 package com.reservas.f5_bookings.controller;
 
 import com.reservas.f5_bookings.dto.CourtResponseDTO;
-import com.reservas.f5_bookings.exception.F5Exceptions;
+import com.reservas.f5_bookings.exception.GlobalExceptionHandler;
 import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.service.CourtService;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CourtController.class)
-@Import(F5Exceptions.class)
+@Import(GlobalExceptionHandler.class)
 class CourtControllerTest {
 
     @MockitoBean

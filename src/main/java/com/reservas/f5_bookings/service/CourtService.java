@@ -4,10 +4,11 @@ import com.reservas.f5_bookings.domain.Court;
 import com.reservas.f5_bookings.dto.CourtResponseDTO;
 import com.reservas.f5_bookings.dto.CreateCourtRequestDTO;
 import com.reservas.f5_bookings.dto.UpdateCourtRequestDTO;
+import com.reservas.f5_bookings.exception.CourtAlreadyExistsException;
 import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.CourtRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -19,8 +20,9 @@ public class CourtService {
         this.courtRepository = courtRepository;
     }
 
+    @Transactional
     public CourtResponseDTO createCourt(CreateCourtRequestDTO req){
-        if (courtRepository.existsByName(req.name())) throw new IllegalArgumentException("Court already exists");
+        if (courtRepository.existsByName(req.name())) throw new CourtAlreadyExistsException("Court already exists");
         Court court = Court.builder().name(req.name())
                 .indoor(req.indoor())
                 .pricePerHour(req.pricePerHour())
@@ -34,10 +36,12 @@ public class CourtService {
                 newCourt.getPricePerHour(), newCourt.getCourtType(),newCourt.isIndoor());
     }
 
+    @Transactional(readOnly = true)
     public List<CourtResponseDTO> showCourts() {
         return courtRepository.findCourtsByActiveTrue().stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
     public CourtResponseDTO getCourt(Long id) {
         Court court = courtRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Court not found"));
@@ -53,10 +57,11 @@ public class CourtService {
 
     @Transactional
     public CourtResponseDTO updateCourt(Long id, UpdateCourtRequestDTO updateDTO){
-        if (courtRepository.existsByNameAndIdNot(updateDTO.name(), id))
-            throw new IllegalArgumentException("Name already used by another court");
         Court updatedCourt = courtRepository.findByIdAndActiveTrue(id).
                 orElseThrow(() -> new ResourceNotFoundException("Court not found"));
+        if (courtRepository.existsByNameAndIdNot(updateDTO.name(), id)) {
+            throw new CourtAlreadyExistsException("Name already used by another court");
+        }
         updatedCourt.setName(updateDTO.name());
         updatedCourt.setPricePerHour(updateDTO.pricePerHour());
         return toResponse(updatedCourt);

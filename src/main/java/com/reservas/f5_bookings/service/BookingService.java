@@ -1,10 +1,10 @@
 package com.reservas.f5_bookings.service;
 
 import com.reservas.f5_bookings.domain.Booking;
-import com.reservas.f5_bookings.domain.BookingStatus;
 import com.reservas.f5_bookings.domain.Court;
 import com.reservas.f5_bookings.dto.BookingResponseDTO;
 import com.reservas.f5_bookings.dto.CreateBookingRequestDTO;
+import com.reservas.f5_bookings.exception.CourtAlreadyBookedException;
 import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.BookingRepository;
 import com.reservas.f5_bookings.repository.CourtRepository;
@@ -15,7 +15,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.reservas.f5_bookings.domain.BookingStatus.CONFIRMED;
-import static java.util.stream.Collectors.toList;
 
 @Service
 public class BookingService {
@@ -28,12 +27,16 @@ public class BookingService {
     }
 
     public BookingResponseDTO createBooking(CreateBookingRequestDTO bookingRequestDTO){
+        if (bookingRequestDTO.endTime().isBefore(bookingRequestDTO.startTime()) ||
+            bookingRequestDTO.endTime().isEqual(bookingRequestDTO.startTime())){
+            throw new IllegalArgumentException("Start time must be before end time");
+        }
         Court bookingCourt = courtRepository.findByIdAndActiveTrue(bookingRequestDTO.courtId())
                 .orElseThrow(() -> new ResourceNotFoundException("Court not found"));
 
         if (bookingRepository.existsByCourt_IdAndBookingStatusAndEndTimeAfterAndStartTimeBefore(
                 bookingRequestDTO.courtId(), CONFIRMED, bookingRequestDTO.startTime(), bookingRequestDTO.endTime()
-        )) throw new IllegalArgumentException("Court already booked");
+        )) throw new CourtAlreadyBookedException("Court already booked");
 
         Booking booking = Booking.builder().startTime(bookingRequestDTO.startTime())
                     .bookingStatus(CONFIRMED)

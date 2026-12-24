@@ -1,0 +1,23 @@
+# Ticket 4 – Primer test unitario de BookingService
+
+## Contexto y Motivación
+Los tests unitarios y de integración son el filtro número uno en entrevistas técnicas de backend en Java/Spring. Demuestran que tu código es robusto, desacoplado y predecible.
+
+## Qué tenés que hacer
+1. **Crear la clase de test:**
+   - Ruta: `src/test/java/com/reservas/f5_bookings/service/BookingServiceTest.java`
+   - Configuración base: Usar `@ExtendWith(MockitoExtension.class)` igual que en `CourtServiceTest`.
+
+2. **Mockear dependencias:**
+   - `@Mock private BookingRepository bookingRepository;`
+   - `@Mock private CourtRepository courtRepository;`
+   - `@InjectMocks private BookingService bookingService;`
+
+3. **Escribir el primer test (`shouldCreateBookingSuccessfully`):**
+   - **Dado (Given):** Un request válido de reserva (`CreateBookingRequestDTO`), una cancha activa mockeada en el `courtRepository` (retornando `Optional.of(court)`), y el chequeo de solapamiento mockeado en el `bookingRepository` para que devuelva `false` (`existsByCourt_IdAndBookingStatusAndEndTimeAfterAndStartTimeBefore` -> `false`).
+   - **Cuando (When):** Se llama a `bookingService.createBooking(request)`.
+   - **Entonces (Then):** Se verifica que la respuesta no sea nula, que devuelva los datos correctos (nombre del cliente, cancha, estado `CONFIRMED`) y que se haya llamado a `bookingRepository.save(...)`.
+
+## Conceptos clave relacionados (para repasar)
+- **Mockito:** `@Mock`, `@InjectMocks`, `when(...).thenReturn(...)`, `verify(...)`.
+- **Transacciones y Concurrencia:** Recordar que `@Transactional` abre una transacción lógica pero no bloquea filas por sí solo (para eso se usan locks pesimistas si fuera necesario).

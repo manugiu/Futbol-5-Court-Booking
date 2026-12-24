@@ -18,7 +18,7 @@ import java.util.List;
 import static org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentRequest;
 
 @RestController
-@RequestMapping("/api/bookings/")
+@RequestMapping("/api/bookings")
 public class BookingController {
 
     private final BookingService bookingService;

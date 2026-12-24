@@ -24,6 +24,7 @@ public class Court {
     private String name;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private CourtType courtType;
 
     private boolean indoor;
@@ -33,13 +34,6 @@ public class Court {
 
     @Builder.Default
     private boolean active = true;
-
-    @OneToMany(
-            mappedBy = "court",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
-    )
-    private List<Booking> bookings = new ArrayList<>();
 
 }
 

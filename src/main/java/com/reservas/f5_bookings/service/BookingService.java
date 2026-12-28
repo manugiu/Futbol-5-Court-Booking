@@ -28,8 +28,9 @@ public class BookingService {
 
     public BookingResponseDTO createBooking(CreateBookingRequestDTO bookingRequestDTO){
         if (bookingRequestDTO.endTime().isBefore(bookingRequestDTO.startTime()) ||
-            bookingRequestDTO.endTime().isEqual(bookingRequestDTO.startTime())){
-            throw new IllegalArgumentException("Start time must be before end time");
+            bookingRequestDTO.endTime().isEqual(bookingRequestDTO.startTime()) ||
+            bookingRequestDTO.startTime().isBefore(LocalDateTime.now())){
+            throw new IllegalArgumentException("Invalid time");
         }
         Court bookingCourt = courtRepository.findByIdAndActiveTrue(bookingRequestDTO.courtId())
                 .orElseThrow(() -> new ResourceNotFoundException("Court not found"));

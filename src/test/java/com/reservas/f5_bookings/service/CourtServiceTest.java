@@ -132,7 +132,7 @@ class CourtServiceTest {
                 .build();
         when(courtRepository.findById(3L)).thenReturn(Optional.of(court));
 
-        courtService.deleteCourt(3L);
+        courtService.disableCourt(3L);
 
         assertFalse(court.isActive());
     }

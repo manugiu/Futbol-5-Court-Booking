@@ -46,9 +46,9 @@ public class CourtController {
         return courtService.getCourt(id);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Object> deleteCourt(@PathVariable Long id){
-        courtService.deleteCourt(id);
+    @PatchMapping("/{id}")
+    public ResponseEntity<Object> disableCourt(@PathVariable Long id){
+        courtService.disableCourt(id);
         return ResponseEntity.noContent().build();
     }
 

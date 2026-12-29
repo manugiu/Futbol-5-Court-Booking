@@ -44,4 +44,10 @@ public class BookingController {
             ){
     return ResponseEntity.ok(bookingService.getBookings(courtId, bookingDate));
     }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Object> cancelBooking(@PathVariable Long id){
+        bookingService.cancelBooking(id);
+        return ResponseEntity.noContent().build();
+    }
 }

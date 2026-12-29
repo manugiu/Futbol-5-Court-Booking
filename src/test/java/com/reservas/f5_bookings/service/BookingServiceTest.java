@@ -10,7 +10,6 @@ import com.reservas.f5_bookings.exception.CourtAlreadyBookedException;
 import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.BookingRepository;
 import com.reservas.f5_bookings.repository.CourtRepository;
-import net.bytebuddy.asm.Advice;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,8 +24,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -46,6 +47,8 @@ class BookingServiceTest {
 
     Booking booking2;
 
+    Booking booking3;
+
     @InjectMocks
     BookingService bookingService;
 
@@ -56,51 +59,33 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        correctBookingRequestDTO = new CreateBookingRequestDTO(
-                1L,
-                "Enzo",
-                "123456",
-                LocalDateTime.of(2027, 9, 12, 18, 0),
-                LocalDateTime.of(2027, 9, 12, 19, 0)
-        );
+        correctBookingRequestDTO = new CreateBookingRequestDTO(1L, "Enzo", "123456",
+                LocalDateTime.now().plusHours(2),
+                LocalDateTime.now().plusHours(3));
 
-        mockCourt = new Court(
-                1L,
-                "Predio",
-                CourtType.SYNTHETIC_GRASS,
-                false,
-                BigDecimal.valueOf(10000),
-                true
-        );
-        booking1 = new Booking(
-                1L,
-                mockCourt,
-                "Enzo",
-                "123",
-                LocalDateTime.of(2027, 9, 12, 13, 0),
-                LocalDateTime.of(2027, 9, 12, 22, 0),
-                BookingStatus.CONFIRMED
-        );
-        booking2 = new Booking(
-                1L,
-                mockCourt,
-                "Manu",
-                "1234",
-                LocalDateTime.of(2027, 8, 12, 13, 0),
-                LocalDateTime.of(2027, 8, 12, 22, 0),
-                BookingStatus.CONFIRMED
-        );
+        mockCourt = new Court(1L, "Predio", CourtType.SYNTHETIC_GRASS, false,
+                BigDecimal.valueOf(10000), true);
 
+        booking1 = new Booking(1L, mockCourt, "Enzo", "123",
+                LocalDateTime.now().plusHours(2),
+                LocalDateTime.now().plusHours(3),
+                BookingStatus.CONFIRMED);
+
+        booking2 = new Booking(2L, mockCourt, "Manu", "1234",
+                LocalDateTime.now().plusHours(2),
+                LocalDateTime.now().plusHours(3),
+                BookingStatus.CONFIRMED);
+
+        booking3 = new Booking(3L, mockCourt, "Pedro", "1234",
+                LocalDateTime.now().plusHours(2),
+                LocalDateTime.now().plusHours(3),
+                BookingStatus.CONFIRMED);
     }
 
     @Test
     public void testCreateBookingSuccess() {
-        when(courtRepository.findByIdAndActiveTrue(correctBookingRequestDTO.courtId()))
-                .thenReturn(Optional.of(mockCourt));
-        when(bookingRepository.existsByCourt_IdAndBookingStatusAndEndTimeAfterAndStartTimeBefore(
-                correctBookingRequestDTO.courtId(), BookingStatus.CONFIRMED, correctBookingRequestDTO.startTime(),
-                correctBookingRequestDTO.endTime()))
-                .thenReturn(false);
+        when(courtRepository.findByIdAndActiveTrue(correctBookingRequestDTO.courtId())).thenReturn(Optional.of(mockCourt));
+        when(bookingRepository.existsByCourt_IdAndBookingStatusAndEndTimeAfterAndStartTimeBefore(correctBookingRequestDTO.courtId(), BookingStatus.CONFIRMED, correctBookingRequestDTO.startTime(), correctBookingRequestDTO.endTime())).thenReturn(false);
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> {
             Booking booking = invocation.getArgument(0);
             booking.setId(1L);
@@ -108,60 +93,45 @@ class BookingServiceTest {
         });
         BookingResponseDTO responseDTO = bookingService.createBooking(correctBookingRequestDTO);
 
-        assertEquals(responseDTO.id(), 1L);
-        assertEquals(responseDTO.bookingStatus(), BookingStatus.CONFIRMED);
-        assertEquals(responseDTO.clientName(), "Enzo");
+        assertEquals(1L, responseDTO.id());
+        assertEquals(BookingStatus.CONFIRMED, responseDTO.bookingStatus());
+        assertEquals("Enzo", responseDTO.clientName());
     }
 
 
     @Test
     public void testCreateBookingFailsOnInvalidDates() {
-        CreateBookingRequestDTO invalidBookingRequestDTO = new CreateBookingRequestDTO(
-                1L,
-                "Enzo",
-                "123456",
-                LocalDateTime.of(2027, 9, 12, 19, 0),
-                LocalDateTime.of(2027, 9, 12, 18, 0)
-        );
+        CreateBookingRequestDTO invalidBookingRequestDTO = new CreateBookingRequestDTO(1L, "Enzo", "123456", LocalDateTime.of(2027, 9, 12, 19, 0), LocalDateTime.of(2027, 9, 12, 18, 0));
 
         assertThrows(IllegalArgumentException.class, () -> {
-                    bookingService.createBooking(invalidBookingRequestDTO);
-                }
-        );
+            bookingService.createBooking(invalidBookingRequestDTO);
+        });
     }
 
     @Test
     public void testCreateBookingFailsOnInvalidCourt() {
-        when(courtRepository.findByIdAndActiveTrue(correctBookingRequestDTO.courtId()))
-                .thenReturn(Optional.empty());
+        when(courtRepository.findByIdAndActiveTrue(correctBookingRequestDTO.courtId())).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> {
-                    bookingService.createBooking(correctBookingRequestDTO);
-                }
-        );
+            bookingService.createBooking(correctBookingRequestDTO);
+        });
 
     }
 
     @Test
     public void testCreateBookingFailsOnAlreadyBookedCourt() {
-        when(courtRepository.findByIdAndActiveTrue(correctBookingRequestDTO.courtId()))
-                .thenReturn(Optional.of(mockCourt));
-        when(bookingRepository.existsByCourt_IdAndBookingStatusAndEndTimeAfterAndStartTimeBefore(
-                correctBookingRequestDTO.courtId(), BookingStatus.CONFIRMED, correctBookingRequestDTO.startTime(),
-                correctBookingRequestDTO.endTime()))
-                .thenReturn(true);
+        when(courtRepository.findByIdAndActiveTrue(correctBookingRequestDTO.courtId())).thenReturn(Optional.of(mockCourt));
+        when(bookingRepository.existsByCourt_IdAndBookingStatusAndEndTimeAfterAndStartTimeBefore(correctBookingRequestDTO.courtId(), BookingStatus.CONFIRMED, correctBookingRequestDTO.startTime(), correctBookingRequestDTO.endTime())).thenReturn(true);
 
         assertThrows(CourtAlreadyBookedException.class, () -> {
-                    bookingService.createBooking(correctBookingRequestDTO);
-                }
-        );
+            bookingService.createBooking(correctBookingRequestDTO);
+        });
     }
 
     @Test
     public void testGetBookingsWithNoDateSuccess() {
         List<Booking> mockBookings = List.of(booking1, booking2);
-        when(bookingRepository.findBookingByCourt_IdAndStartTimeBetween(eq(mockCourt.getId()), any(), any()))
-                .thenReturn(mockBookings);
+        when(bookingRepository.findBookingByCourt_IdAndStartTimeBetween(eq(mockCourt.getId()), any(), any())).thenReturn(mockBookings);
         List<BookingResponseDTO> resultBookings = bookingService.getBookings(mockCourt.getId(), null);
 
         assertEquals(2, resultBookings.size());
@@ -170,14 +140,35 @@ class BookingServiceTest {
     @Test
     public void testGetBookingsWithDateSuccess() {
         LocalDate mockStartDay = LocalDate.of(2026, 9, 12);
-        LocalDate mockEndDay = LocalDate.of(2026, 9, 13);
+        List<Booking> mockBookings = List.of(booking1, booking2);
 
+        when(bookingRepository.findBookingByCourt_IdAndStartTimeBetween(anyLong(), any(), any())).thenReturn(mockBookings);
         bookingService.getBookings(1L, mockStartDay);
-        verify(bookingRepository).findBookingByCourt_IdAndStartTimeBetween(eq(1L), dateTimeArgumentCaptor.capture(),
-                dateTimeArgumentCaptor.capture());
+        verify(bookingRepository).findBookingByCourt_IdAndStartTimeBetween(eq(1L), dateTimeArgumentCaptor.capture(), dateTimeArgumentCaptor.capture());
 
         List<LocalDateTime> capturedDates = dateTimeArgumentCaptor.getAllValues();
 
         assertEquals(mockStartDay.atStartOfDay(), capturedDates.get(0));
+    }
+
+    @Test
+    public void testCancelBookingSuccess(){
+        when(bookingRepository.findById(anyLong()))
+                .thenReturn(Optional.of(booking3));
+
+        bookingService.cancelBooking(booking3.getId());
+
+        assertEquals(BookingStatus.CANCELLED, booking3.getBookingStatus());
+    }
+
+    @Test
+    public void testCancelBookingFailsOnInvalidId(){
+        when(bookingRepository.findById(anyLong()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> {
+            bookingService.cancelBooking(booking3.getId());
+        });
+        assertEquals(BookingStatus.CONFIRMED, booking3.getBookingStatus());
     }
 }

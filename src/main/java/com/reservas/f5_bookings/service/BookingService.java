@@ -9,11 +9,13 @@ import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.BookingRepository;
 import com.reservas.f5_bookings.repository.CourtRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.reservas.f5_bookings.domain.BookingStatus.CANCELLED;
 import static com.reservas.f5_bookings.domain.BookingStatus.CONFIRMED;
 
 @Service
@@ -29,7 +31,7 @@ public class BookingService {
     public BookingResponseDTO createBooking(CreateBookingRequestDTO bookingRequestDTO){
         if (bookingRequestDTO.endTime().isBefore(bookingRequestDTO.startTime()) ||
             bookingRequestDTO.endTime().isEqual(bookingRequestDTO.startTime()) ||
-            bookingRequestDTO.startTime().isBefore(LocalDateTime.now())){
+            bookingRequestDTO.startTime().isBefore(LocalDateTime.now().plusHours(1L))){
             throw new IllegalArgumentException("Invalid time");
         }
         Court bookingCourt = courtRepository.findByIdAndActiveTrue(bookingRequestDTO.courtId())
@@ -59,5 +61,12 @@ public class BookingService {
         LocalDateTime end = (bookingDate != null) ? bookingDate.plusDays(1).atStartOfDay() : null;
         return bookingRepository.findBookingByCourt_IdAndStartTimeBetween(courtId, start, end)
                 .stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
+    public void cancelBooking(Long bookingId) {
+        Booking bookingToCancel = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+        bookingToCancel.setBookingStatus(CANCELLED);
     }
 }

@@ -131,7 +131,7 @@ class CourtServiceTest {
                 .name("Court Three")
                 .active(true)
                 .build();
-        when(courtRepository.findById(3L)).thenReturn(Optional.of(court));
+        when(courtRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(court));
 
         courtService.disableCourt(3L);
 

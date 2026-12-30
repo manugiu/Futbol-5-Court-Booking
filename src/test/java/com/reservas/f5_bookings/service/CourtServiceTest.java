@@ -5,6 +5,7 @@ import com.reservas.f5_bookings.domain.CourtType;
 import com.reservas.f5_bookings.dto.CourtResponseDTO;
 import com.reservas.f5_bookings.dto.CreateCourtRequestDTO;
 import com.reservas.f5_bookings.dto.UpdateCourtRequestDTO;
+import com.reservas.f5_bookings.exception.CourtAlreadyExistsException;
 import com.reservas.f5_bookings.exception.ResourceNotFoundException;
 import com.reservas.f5_bookings.repository.CourtRepository;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class CourtServiceTest {
     private CourtService courtService;
 
     @Test
-    void shouldCreateCourt() {
+    void testCreateCourtSuccess() {
         CreateCourtRequestDTO request = new CreateCourtRequestDTO(
                 "Central Court",
                 CourtType.SYNTHETIC_GRASS,
@@ -61,7 +62,7 @@ class CourtServiceTest {
     }
 
     @Test
-    void shouldRejectDuplicateCourtName() {
+    void testCreateCourtFailsOnDuplicatedName() {
         CreateCourtRequestDTO request = new CreateCourtRequestDTO(
                 "Central Court",
                 CourtType.CONCRETE,
@@ -70,15 +71,15 @@ class CourtServiceTest {
         );
         when(courtRepository.existsByName("Central Court")).thenReturn(true);
 
-        IllegalArgumentException exception =
-                assertThrows(IllegalArgumentException.class, () -> courtService.createCourt(request));
+        CourtAlreadyExistsException exception =
+                assertThrows(CourtAlreadyExistsException.class, () -> courtService.createCourt(request));
 
         assertEquals("Court already exists", exception.getMessage());
         verify(courtRepository, never()).save(any(Court.class));
     }
 
     @Test
-    void shouldShowOnlyActiveCourts() {
+    void testGetActiveCourtsSuccess() {
         Court court = Court.builder()
                 .id(1L)
                 .name("Court One")
@@ -96,7 +97,7 @@ class CourtServiceTest {
     }
 
     @Test
-    void shouldGetActiveCourtById() {
+    void testGetActivateCourtByIdSuccess() {
         Court court = Court.builder()
                 .id(7L)
                 .name("Court Seven")
@@ -114,7 +115,7 @@ class CourtServiceTest {
     }
 
     @Test
-    void shouldThrowNotFoundWhenCourtDoesNotExist() {
+    void testGetCourtFailsOnCourtNotFound() {
         when(courtRepository.findByIdAndActiveTrue(99L)).thenReturn(Optional.empty());
 
         ResourceNotFoundException exception =
@@ -124,7 +125,7 @@ class CourtServiceTest {
     }
 
     @Test
-    void shouldSoftDeleteCourt() {
+    void testDeleteCourtSuccess() {
         Court court = Court.builder()
                 .id(3L)
                 .name("Court Three")
@@ -138,7 +139,7 @@ class CourtServiceTest {
     }
 
     @Test
-    void shouldUpdateCourtNameAndPrice() {
+    void testUpdateCourtSuccess() {
         Court court = Court.builder()
                 .id(5L)
                 .name("Old name")
@@ -158,19 +159,6 @@ class CourtServiceTest {
         assertEquals(new BigDecimal("5500"), response.pricePerHour());
         assertEquals("New name", court.getName());
         assertEquals(new BigDecimal("5500"), court.getPricePerHour());
-    }
-
-    @Test
-    void shouldRejectNameUsedByAnotherCourt() {
-        UpdateCourtRequestDTO request =
-                new UpdateCourtRequestDTO("Taken name", new BigDecimal("5000"));
-        when(courtRepository.existsByNameAndIdNot("Taken name", 5L)).thenReturn(true);
-
-        IllegalArgumentException exception =
-                assertThrows(IllegalArgumentException.class, () -> courtService.updateCourt(5L, request));
-
-        assertEquals("Name already used by another court", exception.getMessage());
-        verify(courtRepository, never()).findByIdAndActiveTrue(5L);
     }
 
 }

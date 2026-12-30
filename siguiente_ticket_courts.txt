@@ -1,0 +1,13 @@
+# Siguiente Ticket: Cobertura de Canchas (CourtControllerTest & Refactor)
+
+## 1. Corrección rápida en `CourtServiceTest` (Excepciones)
+En `CourtServiceTest.java`, los tests de nombres duplicados (`shouldRejectDuplicateCourtName` y `shouldRejectNameUsedByAnotherCourt`) esperan actualmente `IllegalArgumentException`.
+- **Acción:** Cambiar el `assertThrows(IllegalArgumentException.class, ...)` por `assertThrows(CourtAlreadyExistsException.class, ...)` para que coincida con la excepción de negocio personalizada que lanza tu `CourtService`.
+
+## 2. Crear el `CourtControllerTest`
+Crear la clase `CourtControllerTest` en `src/test/java/com/reservas/f5_bookings/controller/CourtControllerTest.java`, utilizando la misma estructura con `@WebMvcTest(CourtController.class)` y `MockMvc` que utilizaste en el `BookingControllerTest`.
+
+### Escenarios mínimos a testear:
+- **`testCreateCourtSuccess` (`POST /api/courts`)**: Enviar un JSON válido y verificar código HTTP `201 Created` y la existencia del header `Location`.
+- **`testShowCourtsSuccess` (`GET /api/courts`)**: Verificar código HTTP `200 OK` y que devuelva la lista de canchas correctamente mockeadas.
+- **`testDisableCourtSuccess`**: Verificar la desactivación de la cancha devolviendo un código HTTP `204 No Content`.
